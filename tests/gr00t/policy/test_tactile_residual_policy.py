@@ -56,6 +56,29 @@ class ResettableResidualController:
         return {"residual_reset": True}
 
 
+class DualHandPolicy(BasePolicy):
+    def __init__(self):
+        super().__init__(strict=True)
+
+    def check_observation(self, observation: dict[str, Any]) -> None:
+        assert "state" in observation
+
+    def check_action(self, action: dict[str, Any]) -> None:
+        assert set(action) == {"left_hand_joints", "right_hand_joints"}
+
+    def _get_action(
+        self, observation: dict[str, Any], options: dict[str, Any] | None = None
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        del observation, options
+        return {
+            "left_hand_joints": np.ones((1, 2, 3), dtype=np.float32),
+            "right_hand_joints": np.ones((1, 2, 3), dtype=np.float32),
+        }, {}
+
+    def reset(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        return {}
+
+
 def _obs():
     return {"state": {"tactile": np.zeros((1, 1, 4), dtype=np.float32)}}
 
@@ -112,6 +135,53 @@ def test_wrapper_rejects_bad_residual_shape():
 
     with pytest.raises(ValueError, match="shape"):
         wrapper.get_action(_obs())
+
+
+def test_wrapper_applies_independent_action_gates():
+    def controller(observation, base_action, base_info):
+        del observation, base_info
+        return {
+            "left_hand_joints": np.ones_like(base_action["left_hand_joints"]),
+            "right_hand_joints": np.ones_like(base_action["right_hand_joints"]),
+        }
+
+    wrapper = TactileResidualPolicyWrapper(
+        DualHandPolicy(),
+        residual_controller=controller,
+        contact_gate=lambda observation, base_action, base_info: {
+            "left_hand_joints": 1.5,
+            "right_hand_joints": -0.5,
+        },
+    )
+
+    action, info = wrapper.get_action(_obs())
+
+    np.testing.assert_array_equal(
+        action["left_hand_joints"], np.full((1, 2, 3), 2.0, dtype=np.float32)
+    )
+    np.testing.assert_array_equal(action["right_hand_joints"], np.ones((1, 2, 3), dtype=np.float32))
+    assert info["tactile_residual"]["contact_gate"] == {
+        "left_hand_joints": 1.0,
+        "right_hand_joints": 0.0,
+    }
+
+
+def test_wrapper_missing_action_gate_defaults_to_zero():
+    wrapper = TactileResidualPolicyWrapper(
+        DualHandPolicy(),
+        residual_controller=lambda observation, base_action, base_info: {
+            "left_hand_joints": np.ones_like(base_action["left_hand_joints"]),
+            "right_hand_joints": np.ones_like(base_action["right_hand_joints"]),
+        },
+        contact_gate={"left_hand_joints": 0.5},
+    )
+
+    action, _ = wrapper.get_action(_obs())
+
+    np.testing.assert_array_equal(
+        action["left_hand_joints"], np.full((1, 2, 3), 1.5, dtype=np.float32)
+    )
+    np.testing.assert_array_equal(action["right_hand_joints"], np.ones((1, 2, 3), dtype=np.float32))
 
 
 def test_wrapper_resets_base_policy_and_controller():

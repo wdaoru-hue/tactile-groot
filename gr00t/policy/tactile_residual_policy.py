@@ -27,7 +27,8 @@ ResidualOutput = dict[str, np.ndarray] | tuple[dict[str, np.ndarray], dict[str, 
 ResidualControllerFn = Callable[
     [dict[str, Any], dict[str, np.ndarray], dict[str, Any]], ResidualOutput
 ]
-ContactGateFn = Callable[[dict[str, Any], dict[str, np.ndarray], dict[str, Any]], float]
+ContactGate = float | dict[str, float]
+ContactGateFn = Callable[[dict[str, Any], dict[str, np.ndarray], dict[str, Any]], ContactGate]
 
 
 class ResidualController(Protocol):
@@ -43,11 +44,9 @@ class ResidualController(Protocol):
         observation: dict[str, Any],
         base_action: dict[str, np.ndarray],
         base_info: dict[str, Any],
-    ) -> ResidualOutput:
-        ...
+    ) -> ResidualOutput: ...
 
-    def reset(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
-        ...
+    def reset(self, options: dict[str, Any] | None = None) -> dict[str, Any]: ...
 
 
 class TactileResidualPolicyWrapper(PolicyWrapper):
@@ -70,7 +69,7 @@ class TactileResidualPolicyWrapper(PolicyWrapper):
         *,
         residual_scale: float = 1.0,
         residual_clip: float | dict[str, float | np.ndarray] | None = None,
-        contact_gate: float | ContactGateFn = 1.0,
+        contact_gate: ContactGate | ContactGateFn = 1.0,
         include_diagnostics: bool = True,
         strict: bool = True,
     ):
@@ -123,23 +122,23 @@ class TactileResidualPolicyWrapper(PolicyWrapper):
         observation: dict[str, Any],
         base_action: dict[str, np.ndarray],
         base_info: dict[str, Any],
-    ) -> float:
+    ) -> ContactGate:
         if callable(self.contact_gate):
             gate = self.contact_gate(observation, base_action, base_info)
         else:
             gate = self.contact_gate
-        gate = float(gate)
-        return float(np.clip(gate, 0.0, 1.0))
+        if isinstance(gate, dict):
+            return {key: float(np.clip(float(value), 0.0, 1.0)) for key, value in gate.items()}
+        return float(np.clip(float(gate), 0.0, 1.0))
 
     def _apply_residual(
         self,
         base_action: dict[str, np.ndarray],
         residual_action: dict[str, np.ndarray],
-        contact_gate: float,
+        contact_gate: ContactGate,
     ) -> dict[str, np.ndarray]:
         final_action = {key: value.copy() for key, value in base_action.items()}
-        gain = self.residual_scale * contact_gate
-        if not residual_action or gain == 0:
+        if not residual_action:
             return final_action
 
         for key, residual in residual_action.items():
@@ -151,6 +150,10 @@ class TactileResidualPolicyWrapper(PolicyWrapper):
                     f"Residual action key '{key}' has shape {residual.shape}, "
                     f"expected {final_action[key].shape}"
                 )
+            gate = contact_gate.get(key, 0.0) if isinstance(contact_gate, dict) else contact_gate
+            gain = self.residual_scale * gate
+            if gain == 0:
+                continue
             residual = self._clip_residual(key, residual)
             final_action[key] = (final_action[key] + gain * residual).astype(
                 final_action[key].dtype,
