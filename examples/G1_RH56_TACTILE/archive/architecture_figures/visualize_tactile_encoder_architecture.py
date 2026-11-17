@@ -21,7 +21,10 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
 
 DEFAULT_OUTPUT_PREFIX = (
-    Path(__file__).resolve().parent / "outputs" / "paper" / "tactile_encoder_residual_architecture"
+    Path(__file__).resolve().parents[2]
+    / "outputs"
+    / "paper"
+    / "tactile_encoder_residual_architecture"
 )
 ARIAL_REGULAR = Path("/usr/share/fonts/truetype/msttcorefonts/Arial.ttf")
 ARIAL_BOLD = Path("/usr/share/fonts/truetype/msttcorefonts/Arial_Bold.ttf")

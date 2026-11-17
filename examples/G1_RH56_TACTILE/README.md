@@ -48,9 +48,6 @@ Replay, learning, and faults:
 - `tactile_state_shadow.py`: frozen-checkpoint online observer with no action authority.
 - `visualize_tactile_state_shadow.py`: online shadow predictions versus MuJoCo truth.
 - `evaluate_tactile_state_shadow.py`: online per-finger F1, event latency, and transition metrics.
-- `learned_tactile_residual.py`: legacy direct-feature MLP residual baseline.
-- `train_learned_tactile_residual.py`: teacher-supervised training.
-- `run_learned_residual_replay.py`: learned-controller replay.
 - `fault_injector.py`, `run_fault_replay.py`: deterministic tactile fault injection.
 - `fault_metrics.py`, `run_fault_benchmark.py`: fault metrics and batch benchmark.
 - `visualize_fault_benchmark.py`: fault benchmark summary plot.
@@ -82,6 +79,18 @@ MuJoCo:
 - `visualize_mujoco_contact_dynamics_v3_3.py`: factor-attribution plot.
 - `visualize_mujoco_friction_sweep_v3_3.py`: sliding-friction sweep plot.
 
+## Archived Baselines and Figures
+
+The legacy teacher-supervised MLP residual baseline is retained under
+`archive/legacy_residual/`. Four standalone architecture drawing scripts are
+consolidated under `archive/architecture_figures/`. These are optional reference
+and reproduction tools, separate from the active MuJoCo and real Contact path.
+See [the archive index](archive/README.md) for the file mapping and commands.
+
+Existing datasets, checkpoints, reports, and figure outputs remain in `outputs/`.
+The legacy baseline tests are retained under `tests/gr00t/policy/archive/` and
+remain discoverable by a full pytest run.
+
 ## Output Policy
 
 All generated scenes, logs, checkpoints, reports, and plots are written below:
@@ -90,8 +99,9 @@ All generated scenes, logs, checkpoints, reports, and plots are written below:
 examples/G1_RH56_TACTILE/outputs/
 ```
 
-The directory is ignored by Git and can be deleted at any time. Source robot
-assets remain under `assets/`.
+The directory is ignored by Git. Preserve or back up experiment trajectories,
+checkpoints, and reports before cleaning generated artifacts: they are the
+evidence behind the results below. Source robot assets remain under `assets/`.
 
 ## Quick Checks
 
@@ -126,14 +136,14 @@ python examples/G1_RH56_TACTILE/run_fault_benchmark.py \
   --durations 5
 ```
 
-Train and replay the learned residual:
+Optionally reproduce the archived learned-residual baseline:
 
 ```bash
-python examples/G1_RH56_TACTILE/train_learned_tactile_residual.py \
+python examples/G1_RH56_TACTILE/archive/legacy_residual/train_learned_tactile_residual.py \
   --epochs 300 \
   --device cpu
 
-python examples/G1_RH56_TACTILE/run_learned_residual_replay.py \
+python examples/G1_RH56_TACTILE/archive/legacy_residual/run_learned_residual_replay.py \
   --device cpu
 ```
 
@@ -924,7 +934,6 @@ MUJOCO_GL=egl PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest \
   tests/gr00t/policy/test_tactile_fault_injector.py \
   tests/gr00t/policy/test_fault_metrics.py \
   tests/gr00t/policy/test_fault_benchmark.py \
-  tests/gr00t/policy/test_learned_tactile_residual.py \
   tests/gr00t/policy/test_real_robot_adapter.py \
   tests/gr00t/policy/test_rh56_joint_mapping.py \
   tests/gr00t/policy/test_mujoco_v1.py \
@@ -938,6 +947,6 @@ MUJOCO_GL=egl PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest \
   tests/gr00t/policy/test_tactile_state_estimator.py \
   tests/gr00t/policy/test_tactile_state_analysis.py \
   tests/gr00t/policy/test_tactile_state_overfit.py \
-  tests/gr00t/policy/test_tactile_state_multitrajectory.py
+  tests/gr00t/policy/test_tactile_state_multitrajectory.py \
   tests/gr00t/policy/test_tactile_state_shadow.py
 ```

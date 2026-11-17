@@ -20,7 +20,9 @@ from matplotlib import font_manager
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
 
-DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "outputs" / "ppt" / "overall_architecture"
+DEFAULT_OUTPUT_DIR = (
+    Path(__file__).resolve().parents[2] / "outputs" / "ppt" / "overall_architecture"
+)
 
 COLORS = {
     "canvas": "#F8FAFC",

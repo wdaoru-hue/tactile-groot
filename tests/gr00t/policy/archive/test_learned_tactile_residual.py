@@ -8,9 +8,11 @@ import numpy as np
 import pytest
 
 
-EXAMPLE_DIR = Path(__file__).resolve().parents[3] / "examples" / "G1_RH56_TACTILE"
-if str(EXAMPLE_DIR) not in sys.path:
-    sys.path.insert(0, str(EXAMPLE_DIR))
+EXAMPLE_DIR = Path(__file__).resolve().parents[4] / "examples" / "G1_RH56_TACTILE"
+ARCHIVE_DIR = EXAMPLE_DIR / "archive" / "legacy_residual"
+for import_path in (EXAMPLE_DIR, ARCHIVE_DIR):
+    if str(import_path) not in sys.path:
+        sys.path.insert(0, str(import_path))
 
 from learned_tactile_residual import (  # noqa: E402
     LearnedBilateralContactGate,

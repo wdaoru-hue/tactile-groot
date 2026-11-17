@@ -21,7 +21,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 
 
 DEFAULT_OUTPUT_PREFIX = (
-    Path(__file__).resolve().parent / "outputs" / "ppt" / "tactile_residual_algorithm"
+    Path(__file__).resolve().parents[2] / "outputs" / "ppt" / "tactile_residual_algorithm"
 )
 FONT_PATH = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
 
